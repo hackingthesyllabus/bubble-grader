@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:; connect-src 'none'; worker-src 'none'; frame-src 'none'; object-src 'none'; media-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bubble Sheet Grader</title>
 <style>:root{
@@ -52,7 +53,10 @@ button:disabled{opacity:.5;cursor:default}
 .note{background:#f7f9fc;border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-size:13px;margin-top:16px}
 .note ul{margin:6px 0 0;padding-left:18px}
 .sheet-preview{flex:1;min-width:320px;background:#e9ecf0;border-radius:var(--radius);padding:18px;display:flex;justify-content:center}
-.sheet-preview svg{width:100%;max-width:640px;height:auto;box-shadow:0 2px 14px rgba(0,0,0,.15);background:#fff}
+.sheet-preview{flex-direction:column;align-items:center;gap:14px}
+.sheet-preview figure{margin:0;width:100%;max-width:640px}
+.sheet-preview figcaption{font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.sheet-preview svg{width:100%;max-width:640px;height:auto;box-shadow:0 2px 14px rgba(0,0,0,.15);background:#fff;display:block}
 .seg{display:inline-flex;border:1px solid #c9d1db;border-radius:8px;overflow:hidden}
 .seg button{border:0;border-radius:0;padding:6px 12px;border-right:1px solid #c9d1db}
 .seg button:last-child{border-right:0}
@@ -224,15 +228,24 @@ table.nover .vcol{display:none}
     <div class="split">
       <div class="panel narrow">
         <h2>Print the built-in sheet</h2>
-        <p class="muted">Print on plain letter paper, hand it out, then scan the completed sheets into one PDF.</p>
-        <label class="field">Course or exam title <span class="muted">(optional, printed at top)</span>
-          <input id="sheet-title" type="text" placeholder="e.g. SOC222 — Midterm, Fall 2026"></label>
-        <label class="field">Questions on the sheet
-          <select id="sheet-q"><option>25</option><option>50</option><option>75</option><option selected>100</option></select></label>
+        <p class="muted">Students bubble their last name, first name and student number. Up to 50 questions fit on the front; longer tests continue on the back (up to 200).</p>
+        <label class="field">Course <span class="muted">(printed large at the top)</span>
+          <input id="sheet-course" type="text" placeholder="e.g. SOC222H5 — Quantitative Methods"></label>
+        <label class="field">Test name <span class="muted">(optional, printed under it)</span>
+          <input id="sheet-title" type="text" placeholder="e.g. Midterm Test · Fall 2026"></label>
+        <label class="field">Number of questions <span class="muted">(1–200)</span>
+          <input id="sheet-q" type="number" min="1" max="200" step="1" value="50" style="width:100px"></label>
+        <p class="small" id="sheet-sides"></p>
         <button class="primary" id="btn-print">Print / save as PDF</button>
         <div class="note"><b>Printing tips</b><ul>
           <li>Print at <b>100% / actual size</b>; small scaling is tolerated.</li>
+          <li>Over 50 questions: print <b>double-sided, flip on long edge</b>, and scan double-sided so each back page follows its front.</li>
           <li>Photocopies are fine as long as the four black corner squares are crisp.</li></ul></div>
+        <div class="note"><b>Paper</b><ul>
+          <li><b>24 lb bond (90 g/m²)</b> copy or laser paper: noticeably less show-through than standard 20 lb paper and it still feeds through office copier feeders.</li>
+          <li>If students write in gel pen or marker, step up to <b>28 lb (105 g/m²)</b>. Don't go heavier: many copier feeders top out around 105 g/m² for double-sided scanning.</li>
+          <li>Plain white, uncoated paper. No card stock, glossy or textured paper.</li>
+          <li>Ask for an <b>HB pencil or ballpoint pen</b>: gel pens and markers are what usually bleed through.</li></ul></div>
       </div>
       <div class="sheet-preview" id="sheet-preview"></div>
     </div>
@@ -288,7 +301,7 @@ table.nover .vcol{display:none}
       <div><h2>Answer key</h2>
         <p class="muted">Click the correct letter for each question. Shift-click to accept more than one answer. ★ gives everyone the point.</p></div>
       <div class="grow"></div>
-      <label class="field inline">Questions on this test <input id="numq" type="number" min="1" max="100" value="50"></label>
+      <label class="field inline">Questions on this test <input id="numq" type="number" min="1" max="200" value="50"></label>
       <label class="check"><input type="checkbox" id="multiver"> More than one version (separate key for each version code)</label>
     </div>
     <div class="row gap wrap" id="ver-tabs-row" hidden>
@@ -381,7 +394,7 @@ table.nover .vcol{display:none}
     <ol>
       <li><b>Choose the sheet</b> in tab 1: print the built-in one, or set up any other bubble form once from a single scan.</li>
       <li><b>Set the key</b> in tab 2 — click it in, paste it, or bubble a key sheet with student number 0000000000.</li>
-      <li><b>Scan</b> the completed stack on a copier into one PDF and drop it in tab 3.</li>
+      <li><b>Scan</b> the completed stack on a copier into one PDF and drop it in tab 3. Two-sided sheets (more than 50 questions) must be scanned double-sided; each back page is joined to the front just before it, and blank backs are skipped.</li>
       <li><b>Review</b> the sheets flagged in tab 4: double marks, faint marks, possible erasures, unreadable student numbers. Click a row to see the sheet; click a bubble to correct it.</li>
       <li><b>Export</b> grades (CSV opens in Excel or imports into Quercus/Canvas), a per-student breakdown of every answer, printable individual student reports, full responses, and item analysis.</li>
     </ol>
@@ -394,12 +407,13 @@ table.nover .vcol{display:none}
     <h3>How any form is learned</h3>
     <p>Setup finds every bubble outline on the page, groups them into regular grids, and works out what each grid is from its shape: 10 rows means digits (student number), 26 or 27 rows means letters (a name), short strips are version codes, and blocks 2–8 bubbles wide are questions. Bubbles are read by their position in the grid, not by reading the printed letters: if the second spot in a row is dark, that is the second choice, whether the form labels it B or 2. You confirm or adjust each grid once and save the form.</p>
     <h3>Privacy</h3>
-    <p>No server is involved. The page does not send scans, answers or grades anywhere; you can disconnect from the internet and it keeps working. Closing the tab discards everything except the answer key, which is remembered on this computer for convenience (use “Clear” to remove it).</p>
+    <p>No server is involved. The page does not send scans, answers or grades anywhere; you can disconnect from the internet and it keeps working. Even when opened from a website, the page carries a security rule that tells the browser to block it from contacting any server, so files you drop in stay on your computer. Closing the tab discards everything except the answer key, which is remembered on this computer for convenience (use “Clear” to remove it).</p>
     <h3>Limits of this proof of concept</h3>
     <ul>
       <li>Forms printed in light drop-out ink must be scanned in grayscale or colour, not black-and-white.</li>
       <li>Reading the handwritten letters in the name boxes is not attempted — only the bubbles.</li>
-      <li>One point per question; up to 100 questions with five choices; up to four versions.</li>
+      <li>One point per question; up to 200 questions with five choices (50 on the front of the built-in sheet, 150 on the back); up to four versions.</li>
+      <li>Names on the built-in sheet: up to 22 letters for the last name and 18 for the first name, A–Z only (a skipped box reads as a space).</li>
       <li>Results live in this browser tab — export before closing.</li>
     </ul>
   </div>
@@ -414,6 +428,7 @@ table.nover .vcol{display:none}
     <div class="modal-head">
       <button id="rv-prev" class="ghost" title="Previous (←)">‹ Prev</button>
       <div id="rv-title" class="grow"></div>
+      <button id="rv-flip" class="ghost" title="Show the other side (S)" hidden>Side 2 ›</button>
       <button id="rv-next" class="ghost" title="Next (→)">Next ›</button>
       <button id="rv-close" class="ghost" title="Close (Esc)">✕</button>
     </div>
@@ -513,6 +528,29 @@ table.nover .vcol{display:none}
   };
 
   root.SHEET_LAYOUT = { W, H, R, FID, fiducials, orient, id, ver, q, idBubble, verBubble, qBubble };
+
+  // ---- Two-sided sheet (v2): front = names + student number + Q1–50, back = Q51–200.
+  // Same corner squares and orientation bar as above; a short bar beside the orientation bar says which side
+  // a page is (front slot or back slot filled). Old sheets have neither, so they are read with the classic layout.
+  const sideSlots = { front: { x: 104, y: 38, w: 20, h: 8 }, back: { x: 130, y: 38, w: 20, h: 8 } };
+  const v2 = {
+    id: { digits: 10, x0: 58, dx: 15, R: 5, boxY: 106, boxH: 14, y0: 131, dy: 11.2 },
+    ver: { labels: ['A', 'B', 'C', 'D'], x: 228, R: 5, y0: 131, dy: 11.2 },
+    names: [
+      { part: 'last', label: 'LAST NAME (FAMILY NAME)', cols: 22, guideX: 44, x0: 55, labelY: 259, boxY: 263 },
+      { part: 'first', label: 'FIRST NAME (GIVEN NAME)', cols: 18, guideX: 343, x0: 354, labelY: 259, boxY: 263 }
+    ],
+    name: { dx: 12.4, R: 4.4, boxH: 13, y0: 287, dy: 10.4, letters: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('') },
+    front: { first: 1, count: 50, perCol: 10, cols: [38, 146, 254, 362, 470], numDx: 22, bx0: 33, bdx: 16, R: 5.5, headerY: 568, y0: 581, dy: 13.4 },
+    back: { first: 51, count: 150, perCol: 30, cols: [38, 146, 254, 362, 470], numDx: 22, bx0: 33, bdx: 16, R: 5.5, headerY: 140, y0: 154, dy: 18.2 },
+    choices: ['A', 'B', 'C', 'D', 'E']
+  };
+  v2.maxQ = v2.front.count + v2.back.count;
+  v2.idBubble = (c, d) => [v2.id.x0 + c * v2.id.dx, v2.id.y0 + d * v2.id.dy];
+  v2.verBubble = k => [v2.ver.x, v2.ver.y0 + k * v2.ver.dy];
+  v2.nameBubble = (nm, c, r) => [nm.x0 + c * v2.name.dx, v2.name.y0 + r * v2.name.dy];
+  v2.qBubble = (side, i, k) => { const s = v2[side], c = Math.floor(i / s.perCol), r = i % s.perCol; return [s.cols[c] + s.bx0 + k * s.bdx, s.y0 + r * s.dy]; };
+  root.SHEET_LAYOUT2 = { W, H, FID, fiducials, orient, sideSlots, ...v2 };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 ;
@@ -883,15 +921,23 @@ table.nover .vcol{display:none}
     });
   }
 
+  // A page with almost nothing printed on it (e.g. the blank back of a one-sided sheet in a double-sided scan).
+  function isBlankPage(hst, white) {
+    let n = 0, dk = 0; const cut = Math.max(0, white - 90);
+    for (let v = 0; v < 256; v++) { n += hst[v]; if (v < cut) dk += hst[v]; }
+    return n > 0 && dk / n < 0.004;
+  }
   function readPage(G, T, opts = {}) {
     const hst = histogram(G);
     const white = Math.max(percentile(hst, 0.9), 120);
     const ctx = { hst, white };
     const al = T.kind === 'builtin' ? alignBuiltin(G, T, ctx) : alignCustom(G, T);
-    if (al.error) return { ok: false, error: al.error, quality: al.quality };
+    if (al.error) return { ok: false, error: al.error, quality: al.quality, blank: isBlankPage(hst, white) };
     const black = al.black ?? Math.min(Math.max(percentile(hst, 0.004), 0), white - 60);
     const dark = v => { const t = (white - v) / (white - black); return t < 0 ? 0 : t > 1 ? 1 : t; };
-    const res = { ok: true, H: al.H, quality: al.quality, white, black };
+    let side = null;
+    if (T.variants) { side = probeSide(G, al.H, T.layout, dark).side; T = T.variants[side]; }
+    const res = { ok: true, H: al.H, quality: al.quality, white, black, side, T };
     res.groups = measure(G, al.H, T, dark);
     interpret(res, T, opts.fixedThreshold);
     return res;
@@ -911,7 +957,9 @@ table.nover .vcol{display:none}
     }
     // how dark an empty bubble looks on this page (printed letters, tinted ink)
     const base = Math.min(thr * 0.7, [...all].sort((a, b) => a - b)[Math.floor(all.length * 0.5)] || 0);
-    const rel = f => base + (thr - base) * f;
+    // a leftover mark must stand clearly above an empty bubble: show-through from the other side of the paper
+    // (or a photocopied ghost) lands around base + 0.05–0.10 and should not raise "faint" or "erasure" flags
+    const rel = f => Math.max(base + (thr - base) * f, Math.min(thr * 0.9, base + 0.12));
     const classify = s => {
       const idx = s.map((v, k) => [v, k]).sort((a, b) => b[0] - a[0]);
       const [top, second] = idx, marked = idx.filter(([v]) => v >= thr);
@@ -1295,7 +1343,34 @@ table.nover .vcol{display:none}
       ] };
   }
 
-  root.OMR = { toGray, readPage, interpret, rectify, applyH, detectBubbles, findGrids, gridFrom, gridFromBox, proposeFields, makeTemplate, recompile, compileField, builtinTemplate, labelsFor };
+  // Two-sided sheet: one template per side plus the merged one used once a back page is joined to its front.
+  function builtinTemplates2(L2, classic) {
+    const digits = '0123456789'.split(''), LET = L2.name.letters;
+    const qField = (side, key) => { const s = L2[side]; return { key, type: 'questions', start: s.first, labels: L2.choices, items: Array.from({ length: s.count }, (_, i) => L2.choices.map((_, k) => L2.qBubble(side, i, k))), rx: s.R, ry: s.R, pitch: s.dy, refine: 3 }; };
+    const frontFields = [
+      { key: 'id', type: 'id', labels: digits, items: Array.from({ length: L2.id.digits }, (_, c) => digits.map((_, d) => L2.idBubble(c, d))), rx: L2.id.R, ry: L2.id.R, pitch: L2.id.dy, refine: 3 },
+      { key: 'ver', type: 'version', labels: L2.ver.labels, items: [L2.ver.labels.map((_, k) => L2.verBubble(k))], rx: L2.ver.R, ry: L2.ver.R, pitch: L2.ver.dy, refine: 3 },
+      ...L2.names.map(nm => ({ key: 'name-' + nm.part, type: 'name', part: nm.part, labels: LET, items: Array.from({ length: nm.cols }, (_, c) => LET.map((_, r) => L2.nameBubble(nm, c, r))), rx: L2.name.R, ry: L2.name.R, pitch: L2.name.dy, refine: 2.5 })),
+      qField('front', 'q1')
+    ];
+    const backFields = [{ ...qField('back', 'q2'), page: 2 }];
+    const base = { kind: 'builtin', W: L2.W, H: L2.H, layout: L2 };
+    const front = { ...base, id: 'builtin', side: 'front', name: 'Built-in answer sheet', fields: frontFields };
+    const back = { ...base, id: 'builtin', side: 'back', name: 'Built-in answer sheet (back)', fields: backFields.map(f => ({ ...f, page: undefined })) };
+    const duplex = { ...base, id: 'builtin', side: 'both', name: 'Built-in answer sheet', fields: [...frontFields, ...backFields], pages: 2 };
+    classic = { ...classic, id: 'builtin', side: 'classic', name: 'Built-in answer sheet (earlier one-page design)' };
+    // what the app shows and reads with: reading picks the variant from the side bar on each page
+    const sheet = { ...duplex, variants: { front, back, classic }, front, back, duplex, classic };
+    return sheet;
+  }
+  // Which side is this page? Compares the two side-bar slots (and returns 'classic' when neither is printed).
+  function probeSide(G, Hm, L2, dark) {
+    const slot = r => { let s = 0, n = 0; for (let fy = 0.25; fy <= 0.75; fy += 0.25) for (let fx = 0.15; fx <= 0.85; fx += 0.14) { const [x, y] = applyH(Hm, r.x + fx * r.w, r.y + fy * r.h); s += dark(bilinear(G, x, y)); n++; } return s / n; };
+    const f = slot(L2.sideSlots.front), b = slot(L2.sideSlots.back);
+    if (Math.max(f, b) < 0.45) return { side: 'classic', f, b };
+    return { side: f >= b ? 'front' : 'back', f, b };
+  }
+  root.OMR = { toGray, readPage, interpret, rectify, applyH, detectBubbles, findGrids, gridFrom, gridFromBox, proposeFields, makeTemplate, recompile, compileField, builtinTemplate, builtinTemplates2, labelsFor };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 ;
@@ -1390,6 +1465,133 @@ table.nover .vcol{display:none}
   }
 
   root.sheetSVG = sheetSVG;
+
+  // ---- Two-sided sheet (v2). Returns one SVG per printed side: [front] or [front, back].
+  function sheetPages(opts = {}) {
+    const L = root.SHEET_LAYOUT2;
+    const nQ = Math.max(1, Math.min(L.maxQ, Math.round(opts.questions || 50)));
+    const course = (opts.course || '').trim(), test = (opts.title || '').trim();
+    const twoSided = nQ > L.front.count;
+    const pages = [front()];
+    if (twoSided) pages.push(back());
+    return pages;
+
+    function start(p) {
+      p.push(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${L.W} ${L.H}' width='8.5in' height='11in' font-family='Helvetica, Arial, sans-serif'>`);
+      p.push(`<rect width='${L.W}' height='${L.H}' fill='#fff'/>`);
+      for (const [x, y] of L.fiducials) p.push(`<rect x='${x - L.FID / 2}' y='${y - L.FID / 2}' width='${L.FID}' height='${L.FID}' fill='#000'/>`);
+      p.push(`<rect x='${L.orient.x}' y='${L.orient.y}' width='${L.orient.w}' height='${L.orient.h}' fill='#000'/>`);
+    }
+    function sideMark(p, side) { const r = L.sideSlots[side]; p.push(`<rect x='${r.x}' y='${r.y}' width='${r.w}' height='${r.h}' fill='#000'/>`); }
+    // text squeezed to fit a width if it is too long (keeps the course name big but never over the marks)
+    // text shrunk to fit a width if it is long (wide letters estimated generously so it never runs into the marks)
+    function fitText(p, x, y, txt, size, maxW, attrs) {
+      const fs = Math.max(8, Math.min(size, maxW / (Math.max(1, txt.length) * 0.62)));
+      const adj = txt.length * fs * 0.62 > maxW * 0.98 ? ` textLength='${maxW}' lengthAdjust='spacingAndGlyphs'` : '';
+      p.push(`<text x='${x}' y='${y}' text-anchor='middle' font-size='${fs.toFixed(1)}'${adj} ${attrs}>${esc(txt)}</text>`);
+    }
+    function header(p, side) {
+      const big = course || test || 'ANSWER SHEET';
+      const small = course ? (test ? test : 'ANSWER SHEET') : (test ? 'ANSWER SHEET' : '');
+      fitText(p, 306, 75, big, course || test ? 22 : 17, 470, `font-weight='700'`);
+      const sub = [small, twoSided ? `SIDE ${side} OF 2` : ''].filter(Boolean).join('   ·   ');
+      if (sub) fitText(p, 306, 91, sub, 9.5, 470, `fill='#444' letter-spacing='0.8'`);
+    }
+    function bubble(p, x, y, r, label, fs) {
+      p.push(`<circle cx='${x}' cy='${y}' r='${r}' fill='#fff' stroke='#222' stroke-width='0.9'/>`);
+      p.push(`<text x='${x}' y='${(y + fs * 0.36).toFixed(2)}' text-anchor='middle' font-size='${fs}' fill='#a0a0a0'>${label}</text>`);
+    }
+    function questions(p, side, from, to) { // from/to: 1-based inclusive
+      const S = L[side];
+      const n = to - from + 1; if (n <= 0) return;
+      const usedCols = Math.ceil(n / S.perCol);
+      for (let c = 0; c < usedCols; c++) {
+        const ox = S.cols[c];
+        L.choices.forEach((ch, k) => p.push(`<text x='${ox + S.bx0 + k * S.bdx}' y='${S.headerY}' text-anchor='middle' font-size='7.5' font-weight='700' fill='#555'>${ch}</text>`));
+        for (let g = 1; g * 5 < S.perCol; g += 2) {
+          const rows = Math.min(5, n - (c * S.perCol + g * 5)); if (rows <= 0) continue;
+          p.push(`<rect x='${ox + 4}' y='${S.y0 + g * 5 * S.dy - S.dy / 2}' width='${S.bx0 + 4 * S.bdx + S.R + 6 - 4}' height='${rows * S.dy}' fill='#f0f0f0'/>`);
+        }
+      }
+      for (let i = 0; i < n; i++) {
+        const [, y] = L.qBubble(side, i, 0), c = Math.floor(i / S.perCol);
+        p.push(`<text x='${S.cols[c] + S.numDx}' y='${y + 3}' text-anchor='end' font-size='8.5' font-weight='700'>${from + i}</text>`);
+        L.choices.forEach((ch, k) => bubble(p, ...L.qBubble(side, i, k), S.R, ch, 6.4));
+      }
+    }
+    function front() {
+      const p = []; start(p); sideMark(p, 'front'); header(p, 1);
+      // student number
+      const id = L.id;
+      p.push(`<text x='${id.x0 - 8}' y='${id.boxY - 5}' font-size='7.5' font-weight='700'>STUDENT NUMBER</text>`);
+      for (let c = 0; c < id.digits; c++) {
+        const [cx] = L.idBubble(c, 0);
+        p.push(`<rect x='${cx - 7}' y='${id.boxY}' width='14' height='${id.boxH}' fill='none' stroke='#444' stroke-width='0.7'/>`);
+        for (let d = 0; d < 10; d++) bubble(p, ...L.idBubble(c, d), id.R, d, 6);
+      }
+      p.push(`<text x='${L.ver.x}' y='${id.boxY - 5}' text-anchor='middle' font-size='7.5' font-weight='700'>VERSION</text>`);
+      L.ver.labels.forEach((lab, k) => bubble(p, ...L.verBubble(k), L.ver.R, lab, 6));
+      // instructions
+      const ix = 252, iy = 99, iw = 324, ih = 150;
+      p.push(`<rect x='${ix}' y='${iy}' width='${iw}' height='${ih}' rx='4' fill='none' stroke='#bbb' stroke-width='0.7'/>`);
+      p.push(`<text x='${ix + 10}' y='${iy + 15}' font-size='8' font-weight='700'>INSTRUCTIONS</text>`);
+      const lines = [
+        'Use a dark pencil (HB / No. 2) or a black or blue pen.',
+        'Fill each bubble completely:',
+        'Not ticks, crosses or circles:',
+        'Erase cleanly if you change an answer.',
+        'Print your name one letter per box, then fill the matching',
+        'bubble below each letter. Skip a box for a space or hyphen.',
+        'Write your student number in the boxes and bubble each digit.',
+        twoSided ? `Questions ${L.front.count + 1}–${nQ} are on the BACK of this sheet.` : 'Fill in your test VERSION if one is given.',
+        'Do not fold, staple, or mark the black squares.'
+      ];
+      lines.forEach((t, i) => p.push(`<text x='${ix + 10}' y='${iy + 29 + i * 12.2}' font-size='7.6' fill='#222'>${i === 5 ? '' : '•'}<tspan x='${ix + 18}' ${i === 7 && twoSided ? "font-weight='700'" : ''}>${t}</tspan></text>`));
+      const ey1 = iy + 29 + 12.2 - 2.6, ey2 = iy + 29 + 24.4 - 2.6, ex = ix + 150;
+      p.push(`<circle cx='${ex}' cy='${ey1}' r='5' fill='#111'/><text x='${ex + 10}' y='${ey1 + 2.5}' font-size='7' fill='#2a7a2a' font-weight='700'>correct</text>`);
+      [[ex, 'tick'], [ex + 16, 'x'], [ex + 32, 'o']].forEach(([x, k]) => {
+        p.push(`<circle cx='${x}' cy='${ey2}' r='5' fill='#fff' stroke='#222' stroke-width='0.9'/>`);
+        if (k === 'tick') p.push(`<path d='M${x - 2.6} ${ey2} l1.8 2.6 l3.6 -5.4' stroke='#444' stroke-width='1.1' fill='none'/>`);
+        if (k === 'x') p.push(`<path d='M${x - 2.6} ${ey2 - 2.6} l5.2 5.2 M${x + 2.6} ${ey2 - 2.6} l-5.2 5.2' stroke='#444' stroke-width='1.1'/>`);
+        if (k === 'o') p.push(`<circle cx='${x}' cy='${ey2}' r='7.4' fill='none' stroke='#444' stroke-width='0.9'/>`);
+      });
+      p.push(`<text x='${ex + 42}' y='${ey2 + 2.5}' font-size='7' fill='#b03030' font-weight='700'>no</text>`);
+      p.push(`<text x='${ix + 10}' y='${iy + ih - 8}' font-size='7' fill='#555'>SIGNATURE</text><line x1='${ix + 56}' y1='${iy + ih - 8}' x2='${ix + iw - 12}' y2='${iy + ih - 8}' stroke='#555' stroke-width='0.6'/>`);
+      // names
+      const N = L.name;
+      for (const nm of L.names) {
+        const xEnd = nm.x0 + (nm.cols - 1) * N.dx;
+        p.push(`<text x='${nm.x0 - 6}' y='${nm.labelY}' font-size='7.5' font-weight='700'>${nm.label}</text>`);
+        p.push(`<text x='${xEnd + 6}' y='${nm.labelY}' text-anchor='end' font-size='6.5' fill='#666'>${nm.cols} letters</text>`);
+        for (let c = 0; c < nm.cols; c++) {
+          const [cx] = L.nameBubble(nm, c, 0);
+          p.push(`<rect x='${(cx - N.dx / 2).toFixed(2)}' y='${nm.boxY}' width='${N.dx}' height='${N.boxH}' fill='none' stroke='#444' stroke-width='0.6'/>`);
+        }
+        // light bands every other 5 rows help the eye track across the grid
+        for (let g = 1; g * 5 < 26; g += 2) {
+          const rows = Math.min(5, 26 - g * 5);
+          p.push(`<rect x='${(nm.x0 - N.dx / 2).toFixed(2)}' y='${(N.y0 + g * 5 * N.dy - N.dy / 2).toFixed(2)}' width='${(nm.cols * N.dx).toFixed(2)}' height='${(rows * N.dy).toFixed(2)}' fill='#f0f0f0'/>`);
+        }
+        N.letters.forEach((ch, r) => {
+          const [, y] = L.nameBubble(nm, 0, r);
+          p.push(`<text x='${nm.guideX}' y='${(y + 2.6).toFixed(2)}' text-anchor='middle' font-size='7' font-weight='700' fill='#444'>${ch}</text>`);
+          for (let c = 0; c < nm.cols; c++) bubble(p, ...L.nameBubble(nm, c, r), N.R, ch, 5.4);
+        });
+      }
+      questions(p, 'front', 1, Math.min(nQ, L.front.count));
+      p.push(`<text x='306' y='${twoSided ? 722 : 726}' text-anchor='middle' font-size='${twoSided ? 8.5 : 6.5}' ${twoSided ? "font-weight='700' fill='#222'" : "fill='#777'"}>${twoSided ? `Continue on the back — questions ${L.front.count + 1}–${nQ}` : 'Machine-read sheet — keep the black corner squares clean.'}</text>`);
+      p.push('</svg>'); return p.join('');
+    }
+    function back() {
+      const p = []; start(p); sideMark(p, 'back'); header(p, 2);
+      p.push(`<text x='60' y='116' font-size='7.5' font-weight='700'>NAME</text><line x1='88' y1='116' x2='330' y2='116' stroke='#555' stroke-width='0.6'/>`);
+      p.push(`<text x='350' y='116' font-size='7.5' font-weight='700'>STUDENT NUMBER</text><line x1='424' y1='116' x2='560' y2='116' stroke='#555' stroke-width='0.6'/>`);
+      questions(p, 'back', L.front.count + 1, nQ);
+      p.push(`<text x='306' y='726' text-anchor='middle' font-size='6.5' fill='#777'>Machine-read sheet — keep the black corner squares clean. Side 2: questions ${L.front.count + 1}–${nQ}.</text>`);
+      p.push('</svg>'); return p.join('');
+    }
+  }
+  root.sheetPages = sheetPages;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 ;
@@ -1400,7 +1602,8 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 const RENDER_PX = 1400;       // short side of each rendered page in pixels (~165 dpi on letter)
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const uniq = a => [...new Set(a)].sort((x, y) => x - y);
-const BUILTIN = OMR.builtinTemplate(L); BUILTIN.id = 'builtin';
+const BUILTIN = OMR.builtinTemplates2(window.SHEET_LAYOUT2, OMR.builtinTemplate(L)); // two-sided sheet; also reads the earlier one-page design
+const L2 = window.SHEET_LAYOUT2;
 const TYPE_NAME = { questions: 'Questions', id: 'Student number', name: 'Name', version: 'Version code', code: 'Other code', ignore: 'Ignore' };
 const TYPE_COLOR = { questions: '#2c5a8f', id: '#6a3fb5', name: '#1f8a4c', version: '#d48a00', code: '#8a5a2b', ignore: '#9aa3ad' };
 
@@ -1531,7 +1734,7 @@ function renderForms() {
   const cards = [BUILTIN, ...state.forms].map(f => `
     <div class="fcard ${f.id === state.formId ? 'on' : ''}" data-id="${f.id}">
       <div class="t">${esc(f.name)}${f.id === state.formId ? '<span class="chk">✓ in use</span>' : ''}</div>
-      <div class="d">${f.id === 'builtin' ? 'Printable sheet with corner squares · ' : ''}${esc(describe(f))}</div>
+      <div class="d">${f.id === 'builtin' ? `Printable sheet: name bubbles, student number, up to ${L2.maxQ} questions (two-sided past ${L2.front.count})` : esc(describe(f))}</div>
       <div class="acts">${f.id === state.formId ? '' : '<button data-act="use">Use this</button>'}
         ${f.id === 'builtin' ? '' : '<button data-act="edit">Edit</button><button data-act="export">Export</button><button data-act="del" class="ghost">Delete</button>'}</div>
     </div>`).join('');
@@ -1604,15 +1807,24 @@ $('#form-list').addEventListener('change', async e => {
 $('#cp-edit').addEventListener('click', () => openEditor(T()));
 
 // ---- built-in sheet printing
-function sheetOpts() { return { title: $('#sheet-title').value.trim(), questions: +$('#sheet-q').value }; }
-function renderPreview() { $('#sheet-preview').innerHTML = window.sheetSVG(sheetOpts()); }
-function preparePrint(copies = 1, opts = sheetOpts()) { $('#print-area').innerHTML = Array.from({ length: copies }, () => window.sheetSVG(opts)).join(''); }
+function sheetOpts() {
+  const n = Math.max(1, Math.min(L2.maxQ, Math.round(+$('#sheet-q').value || 50)));
+  return { course: $('#sheet-course').value.trim(), title: $('#sheet-title').value.trim(), questions: n };
+}
+function renderPreview() {
+  const o = sheetOpts(), pages = window.sheetPages(o);
+  $('#sheet-preview').innerHTML = pages.map((p, i) => `<figure>${pages.length > 1 ? `<figcaption>Side ${i + 1}${i ? ' (back)' : ' (front)'}</figcaption>` : ''}${p}</figure>`).join('');
+  $('#sheet-sides').innerHTML = pages.length > 1
+    ? `<b>Two-sided:</b> questions 1–${L2.front.count} on the front, ${L2.front.count + 1}–${o.questions} on the back. Print <b>double-sided, flip on long edge</b>, and scan double-sided.`
+    : `<b>One-sided:</b> all ${o.questions} questions fit on the front. Print and scan single-sided.`;
+}
+function preparePrint(copies = 1, opts = sheetOpts()) { $('#print-area').innerHTML = Array.from({ length: copies }, () => window.sheetPages(opts).join('')).join(''); }
 window.__prepareSheetPrint = preparePrint;
-$('#sheet-title').addEventListener('input', renderPreview);
-$('#sheet-q').addEventListener('change', renderPreview);
+['#sheet-course', '#sheet-title', '#sheet-q'].forEach(id => $(id).addEventListener('input', renderPreview));
+$('#sheet-q').addEventListener('change', () => { $('#sheet-q').value = sheetOpts().questions; renderPreview(); });
 function printableHTML(opts) {
-  return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Answer sheet</title><style>@page{size:letter;margin:0}html,body{margin:0;background:#fff}svg{display:block;width:8.5in;height:11in}@media screen{body{background:#ddd;padding:20px}svg{margin:0 auto 20px;box-shadow:0 2px 10px rgba(0,0,0,.2)}}</style></head><body>' +
-    window.sheetSVG(opts) + '<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>';
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Answer sheet</title><style>@page{size:letter;margin:0}html,body{margin:0;background:#fff}svg{display:block;width:8.5in;height:11in;page-break-after:always;break-after:page}svg:last-child{page-break-after:auto;break-after:auto}@media screen{body{background:#ddd;padding:20px}svg{margin:0 auto 20px;box-shadow:0 2px 10px rgba(0,0,0,.2)}}</style></head><body>' +
+    window.sheetPages(opts).join('') + '<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>';
 }
 $('#btn-print').addEventListener('click', () => {
   if (hosted()) { download('answer-sheet.html', printableHTML(sheetOpts()), 'text/html'); toast('Open the saved file and it will print'); return; }
@@ -1881,7 +2093,7 @@ async function processFiles(files) {
   try { for (const f of files) { ptext.textContent = `Opening ${f.name}…`; await tick(); newSrc.push(await openSource(f)); } }
   catch (err) { log.insertAdjacentHTML('beforeend', `<div class="err">Could not open file: ${esc(err.message || err)}</div>`); state.busy = false; return; }
   const total = newSrc.reduce((a, s) => a + s.pages, 0);
-  let done = 0, failed = 0; const t0 = performance.now();
+  let done = 0, failed = 0, blanks = 0; const t0 = performance.now();
   for (const src of newSrc) {
     const si = state.sources.push(src) - 1;
     for (let p = 1; p <= src.pages; p++) {
@@ -1889,8 +2101,18 @@ async function processFiles(files) {
       let res;
       try { res = OMR.readPage(await renderGray(src, p), t, { fixedThreshold: state.autoThr ? null : state.thr }); }
       catch (err) { res = { ok: false, error: 'Could not render page: ' + (err.message || err) }; }
-      addSheet(res, si, p, t);
-      if (!res.ok) { failed++; log.insertAdjacentHTML('beforeend', `<div class="err">Page ${state.sheets.length} (${esc(src.name)} p.${p}): ${esc(res.error)}</div>`); }
+      if (!res.ok && res.blank) blanks++;                                    // e.g. blank back of a one-sided sheet
+      else if (res.ok && res.side === 'back') {                              // back of a two-sided sheet: join it to its front
+        const prev = state.sheets[state.sheets.length - 1];
+        if (prev && prev.ok && prev.src === si && prev.page === p - 1 && prev.T === BUILTIN.front) joinBack(prev, res, p);
+        else {
+          addSheet({ ok: false, error: `Back side (questions ${L2.back.first}+) with no front side just before it. Scan double-sided so each back page follows its front.` }, si, p, t);
+          failed++; log.insertAdjacentHTML('beforeend', `<div class="err">${esc(src.name)} p.${p}: back side without its front just before it</div>`);
+        }
+      } else {
+        addSheet(res, si, p, res.T || t);
+        if (!res.ok) { failed++; log.insertAdjacentHTML('beforeend', `<div class="err">Page ${state.sheets.length} (${esc(src.name)} p.${p}): ${esc(res.error)}</div>`); }
+      }
       done++; fill.style.width = (done / total * 100) + '%';
       if (done % 10 === 0 || done === total) {
         const el = (performance.now() - t0) / 1000, left = el / done * (total - done);
@@ -1901,9 +2123,18 @@ async function processFiles(files) {
     }
   }
   detectKeySheets();
-  ptext.textContent = `Done — ${total} page${total === 1 ? '' : 's'} read in ${((performance.now() - t0) / 1000).toFixed(1)}s${failed ? `, ${failed} could not be read` : ''}.`;
+  const paired = state.sheets.filter(s => s.page2).length;
+  ptext.textContent = `Done — ${total} page${total === 1 ? '' : 's'} read in ${((performance.now() - t0) / 1000).toFixed(1)}s${paired ? ` (${paired} two-sided sheet${paired === 1 ? '' : 's'})` : ''}${blanks ? `, ${blanks} blank page${blanks === 1 ? '' : 's'} skipped` : ''}${failed ? `, ${failed} could not be read` : ''}.`;
   $('#scan-done').hidden = false; state.busy = false;
   refreshCounts(); show('results');
+}
+// Join a back page to the front read just before it: one student, one sheet, both sides' bubbles.
+function joinBack(sh, back, p) {
+  const r = sh.res;
+  r.groups = r.groups.concat(back.groups); r.H2 = back.H; r.quality2 = back.quality;
+  OMR.interpret(r, BUILTIN.duplex, state.autoThr ? null : state.thr);
+  sh.T = BUILTIN.duplex; sh.page2 = p; sh.quality = Math.min(sh.quality ?? 1, back.quality ?? 1);
+  sh.vals = r.vals.map(v => v && v.map(a => a.slice())); sh.flags = r.flags.map(v => v && v.slice());
 }
 function addSheet(res, si, p, t) {
   const sh = { n: state.sheets.length + 1, src: si, page: p, file: state.sources[si].name, T: t, res, ok: !!res.ok, error: res.error, quality: res.quality,
@@ -1918,7 +2149,15 @@ function fieldChars(sh, type, blank, multi) {
   return out;
 }
 const idOf = sh => sh.over.id ?? fieldChars(sh, 'id', '_', '?').join('').replace(/_+$/, '');
-const nameOf = sh => sh.over.name ?? fieldChars(sh, 'name', ' ', '?').join('').replace(/\s+/g, ' ').trim();
+function nameOf(sh) {
+  if (sh.over.name != null) return sh.over.name;
+  const clean = a => a.join('').replace(/\s+/g, ' ').trim();
+  const parts = sh.T.fields.filter(f => f.type === 'name' && f.part);
+  if (!parts.length) return clean(fieldChars(sh, 'name', ' ', '?'));
+  const part = p => { const out = []; sh.T.fields.forEach((f, fi) => { if (f.part === p && sh.vals[fi]) sh.vals[fi].forEach(sel => out.push(sel.length === 1 ? f.labels[sel[0]] : sel.length ? '?' : ' ')); }); return clean(out); };
+  const last = part('last'), first = part('first');
+  return last && first ? `${last}, ${first}` : last || first;
+}
 const versionOf = sh => sh.over.version ?? fieldChars(sh, 'version', '', '?').join('');
 function answersOf(sh) { // index q-1 → { sel: [...], fi, k }
   const out = [];
@@ -1927,6 +2166,7 @@ function answersOf(sh) { // index q-1 → { sel: [...], fi, k }
 }
 const selText = (a) => a ? a.sel.map(j => a.labels[j]).join('') : '';
 const hasField = (sh, type) => sh.T.fields.some(f => f.type === type);
+const fieldSide = f => f.page || 1;
 
 function detectKeySheets() {
   for (const sh of state.sheets) {
@@ -2078,6 +2318,8 @@ function issues(sh, ctx) {
   if (!sh.ok) return [{ lvl: 'err', t: sh.error }];
   const out = [];
   if (sh.T.kind === 'custom' && sh.quality < 0.6) out.push({ lvl: 'warn', t: 'Page lines up poorly with the form — check it' });
+  if (sh.T === BUILTIN.front && state.numQ > L2.front.count && keyedBeyond(L2.front.count)) out.push({ lvl: 'warn', t: `Back side not found — questions ${L2.front.count + 1}–${state.numQ} are counted as blank. Scan double-sided so the back follows the front.` });
+  if (sh.T === BUILTIN.classic && state.numQ > L.q.count) out.push({ lvl: 'info', t: `Earlier one-page sheet: it only has questions 1–${L.q.count}` });
   if (hasField(sh, 'id') || sh.over.id) {
     const id = idOf(sh);
     if (!id) out.push({ lvl: 'warn', t: 'No student number' });
@@ -2103,13 +2345,14 @@ function issues(sh, ctx) {
   for (let i = 0; i < state.numQ; i++) {
     const a = ans[i]; if (!a) continue;
     const f = sh.flags[a.fi]?.[a.k];
-    if (f && !sh.edited.has(a.fi + ':' + a.k)) out.push({ lvl: 'warn', t: `Q${i + 1}: ${FLAG_TEXT[f]}${f === 'erasure' && a.sel.length ? ' — read as ' + selText(a) : ''}`, q: i });
+    if (f && !sh.edited.has(a.fi + ':' + a.k)) out.push({ lvl: 'warn', t: `Q${i + 1}${sh.page2 && fieldSide(sh.T.fields[a.fi]) === 2 ? ' (side 2)' : ''}: ${FLAG_TEXT[f]}${f === 'erasure' && a.sel.length ? ' — read as ' + selText(a) : ''}`, q: i });
     if (!a.sel.length) blanks.push(i + 1);
   }
   if (blanks.length) out.push({ lvl: 'info', t: `${blanks.length} unanswered: Q${blanks.slice(0, 12).join(', Q')}${blanks.length > 12 ? '…' : ''}` });
   if (sh.edited.size) out.push({ lvl: 'info', t: `${sh.edited.size} bubble${sh.edited.size > 1 ? 's' : ''} corrected by hand` });
   return out;
 }
+function keyedBeyond(n) { return state.versions.some(v => (state.keys[v] || []).slice(n, state.numQ).some(k => k.acc.length || k.free)); }
 function context() {
   const dupes = new Map();
   for (const s of state.sheets) if (s.ok && !s.excluded && !s.isKey) { const id = idOf(s); if (id) dupes.set(id, (dupes.get(id) || 0) + 1); }
@@ -2212,7 +2455,7 @@ $('#exp-grades').addEventListener('click', () => {
   for (const s of state.sheets) {
     if (s.isKey) continue;
     const g = s.ok && !s.excluded ? grade(s) : null, st = statusOf(s, ctx);
-    rows.push([s.ok ? idOf(s) : '', s.ok ? rosterName(idOf(s)) : '', s.ok ? nameOf(s) : '', s.ok ? versionOf(s) : '', g?.pts ?? '', g?.out ?? '', g ? g.pct.toFixed(1) : '', s.page, s.file, st.t, issues(s, ctx).filter(x => x.lvl !== 'info').map(x => x.t).join('; ')]);
+    rows.push([s.ok ? idOf(s) : '', s.ok ? rosterName(idOf(s)) : '', s.ok ? nameOf(s) : '', s.ok ? versionOf(s) : '', g?.pts ?? '', g?.out ?? '', g ? g.pct.toFixed(1) : '', s.page2 ? `${s.page}-${s.page2}` : s.page, s.file, st.t, issues(s, ctx).filter(x => x.lvl !== 'info').map(x => x.t).join('; ')]);
   }
   download(`grades-${stamp()}.csv`, csv(rows));
 });
@@ -2344,30 +2587,34 @@ const rvCache = new Map();
 let rv = null;
 const cv = $('#rv-canvas'), cx = cv.getContext('2d');
 const rvScale = t => t.kind === 'builtin' ? 1.6 : Math.min(1, 1000 / t.W);
-async function baseImage(sh) {
-  if (rvCache.has(sh.n)) return rvCache.get(sh.n);
-  const G = await renderGray(state.sources[sh.src], sh.page);
+async function baseImage(sh, side = 1) {
+  const ck = sh.n + ':' + side;
+  if (rvCache.has(ck)) return rvCache.get(ck);
+  const G = await renderGray(state.sources[sh.src], side === 2 ? sh.page2 : sh.page);
   let img;
-  if (sh.ok) { const s = rvScale(sh.T), R = OMR.rectify(G, sh.res.H, sh.T.W, sh.T.H, s); img = new ImageData(R.data, R.w, R.h); }
+  if (sh.ok) { const s = rvScale(sh.T), R = OMR.rectify(G, side === 2 ? sh.res.H2 : sh.res.H, sh.T.W, sh.T.H, s); img = new ImageData(R.data, R.w, R.h); }
   else { const d = new Uint8ClampedArray(G.w * G.h * 4); for (let i = 0; i < G.d.length; i++) { d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = G.d[i]; d[i * 4 + 3] = 255; } img = new ImageData(d, G.w, G.h); }
-  rvCache.set(sh.n, img); if (rvCache.size > 6) rvCache.delete(rvCache.keys().next().value);
+  rvCache.set(ck, img); if (rvCache.size > 8) rvCache.delete(rvCache.keys().next().value);
   return img;
 }
-async function openReview(i) { rv = { i }; $('#review').hidden = false; document.body.style.overflow = 'hidden'; await drawReview(true); }
+async function openReview(i, side = 1) { rv = { i, side }; $('#review').hidden = false; document.body.style.overflow = 'hidden'; await drawReview(true); }
 function closeReview() { $('#review').hidden = true; document.body.style.overflow = ''; rv = null; refreshCounts(); }
 function step(d) {
   if (!rv) return;
   const vis = state.visible.length ? state.visible : state.sheets.map((_, i) => i);
   let p = vis.indexOf(rv.i); if (p < 0) p = 0;
   const np = p + d; if (np < 0 || np >= vis.length) { toast(d > 0 ? 'Last sheet in this list' : 'First sheet in this list'); return; }
-  rv.i = vis[np]; drawReview(true);
+  rv.i = vis[np]; rv.side = 1; drawReview(true);
 }
 async function drawReview(full) {
   const sh = state.sheets[rv.i], vis = state.visible, pos = vis.indexOf(rv.i);
-  $('#rv-title').textContent = `Page ${sh.n} · ${sh.file}${state.sources[sh.src].pages > 1 ? ' p.' + sh.page : ''}${pos >= 0 ? `  (${pos + 1} of ${vis.length})` : ''}`;
+  if (!sh.page2) rv.side = 1;
+  const pg = rv.side === 2 ? sh.page2 : sh.page;
+  $('#rv-title').textContent = `Sheet ${sh.n}${sh.page2 ? ` · side ${rv.side} of 2` : ''} · ${sh.file}${state.sources[sh.src].pages > 1 ? ' p.' + pg : ''}${pos >= 0 ? `  (${pos + 1} of ${vis.length})` : ''}`;
+  $('#rv-flip').hidden = !sh.page2; $('#rv-flip').textContent = rv.side === 2 ? '‹ Side 1' : 'Side 2 ›';
   if (full) $('#rv-loading').hidden = false;
   const token = rv.token = Symbol();
-  const img = await baseImage(sh);
+  const img = await baseImage(sh, rv.side);
   if (!rv || rv.token !== token) return;
   $('#rv-loading').hidden = true;
   cv.width = img.width; cv.height = img.height; cx.putImageData(img, 0, 0);
@@ -2381,7 +2628,7 @@ function drawOverlay(sh) {
   const C = { ok: css.getPropertyValue('--ok').trim(), bad: css.getPropertyValue('--bad').trim(), key: css.getPropertyValue('--key').trim(), warn: 'rgba(212,138,0,.28)', id: '#6a3fb5' };
   const ring = (x, y, f, color, dashed, w = 2.4) => { cx.beginPath(); cx.setLineDash(dashed ? [4, 3] : []); cx.ellipse(x * S, y * S, (f.rx + 2.5 * (S < 1.2 ? 2 : 1)) * S, (f.ry + 2.5 * (S < 1.2 ? 2 : 1)) * S, 0, 0, Math.PI * 2); cx.strokeStyle = color; cx.lineWidth = w; cx.stroke(); cx.setLineDash([]); };
   sh.T.fields.forEach((f, fi) => {
-    if (!sh.vals[fi]) return;
+    if (!sh.vals[fi] || fieldSide(f) !== rv.side) return;
     f.items.forEach((cells, k) => {
       const sel = sh.vals[fi][k];
       if (f.type === 'questions') {
@@ -2445,7 +2692,7 @@ cv.addEventListener('click', e => {
   const x = (e.clientX - r.left) * cv.width / r.width / S, y = (e.clientY - r.top) * cv.height / r.height / S;
   let best = null, bd = Infinity;
   sh.T.fields.forEach((f, fi) => {
-    if (!sh.vals[fi]) return;
+    if (!sh.vals[fi] || fieldSide(f) !== rv.side) return;
     f.items.forEach((cells, k) => {
       if (f.type === 'questions' && f.start + k - 1 >= state.numQ) return;
       cells.forEach((_, j) => { const [bx, by] = bpos(sh, fi, k, j); const d = Math.hypot((bx - x) / f.rx, (by - y) / f.ry); if (d < 1.6 && d < bd) { bd = d; best = { fi, k, j }; } });
@@ -2479,12 +2726,14 @@ $('#rv-askey').addEventListener('click', () => {
 });
 $('#rv-exclude').addEventListener('click', () => { const sh = state.sheets[rv.i]; sh.excluded = !sh.excluded; drawReview(false); });
 $('#rv-prev').addEventListener('click', () => step(-1));
+$('#rv-flip').addEventListener('click', () => { if (!rv) return; rv.side = rv.side === 2 ? 1 : 2; drawReview(true); });
 $('#rv-next').addEventListener('click', () => step(1));
 $('#rv-close').addEventListener('click', closeReview);
 $('#review').addEventListener('click', e => { if (e.target.id === 'review') closeReview(); });
 document.addEventListener('keydown', e => {
   if (!rv || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) return;
   if (e.key === 'Escape') closeReview(); else if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1);
+  else if ((e.key === 's' || e.key === 'S') && !$('#rv-flip').hidden) $('#rv-flip').click();
 });
 
 // ======================================================= init
