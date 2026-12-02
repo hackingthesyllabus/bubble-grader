@@ -35,7 +35,9 @@ Sheets printed from the earlier one-page design (100 questions, no name bubbles)
 
 ## How to use it
 
-1. **Answer sheet (tab 1).** Print the built-in sheet, or set up a Scantron or other existing form from one scan of it.
+1. **Answer sheet (tab 1).** Choose the sheet your students will fill in. The app grades whichever one is marked **✓ Grading with this**.
+   - *Built-in sheet:* print it from this tab.
+   - *A Scantron or other form you already use:* click **Add a Scantron or other existing form**, drop in one scan of it (blank is best), check the fields the app finds, then **Save and grade with this form**. You only set up each form once; use **Grade with this sheet/form** to switch back and forth.
 2. **Answer key (tab 2).** Click the correct letter for each question, or paste the answers as one string (e.g. `BDACE ABDCE`). Tick the versions box to enter a key per test version.
    - *Shortcut:* bubble a sheet with the correct answers and fill **0 in every student-number column**. Put it anywhere in the scan stack and it becomes the key.
 3. **Read scans (tab 3).** Scan all completed sheets into one PDF (200–300 dpi, grayscale) and drop it in. Pages can be in any order or upside down, as long as each back follows its front. Add a class list (CSV with student numbers and names) to catch mis-bubbled student numbers.

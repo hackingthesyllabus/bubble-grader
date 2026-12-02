@@ -219,8 +219,8 @@ table.nover .vcol{display:none}
 <!-- 1. FORM -->
 <section id="tab-sheet" class="tab">
   <div class="panel">
-    <div class="row wrap gap"><div><h2>Which answer sheet are you using?</h2>
-      <p class="muted">Use the built-in sheet, or teach the app any bubble form once (Scantron and other commercial forms included) and reuse it.</p></div></div>
+    <div class="row wrap gap"><div><h2>Which answer sheet will your students fill in?</h2>
+      <p class="muted">The app grades the sheet marked <b>✓ Grading with this</b>. Print the built-in sheet from this page, or add a Scantron or other bubble form you already use. The app learns it from one scan and grades that form instead. You can switch at any time; scan only sheets of the kind you've chosen.</p></div></div>
     <div class="form-cards" id="form-list"></div>
   </div>
 
@@ -253,7 +253,7 @@ table.nover .vcol{display:none}
 
   <div id="custom-panel" hidden>
     <div class="panel">
-      <div class="row gap wrap"><h2 id="cp-title"></h2><div class="grow"></div><button id="cp-edit">Edit setup</button></div>
+      <div class="row gap wrap"><h2 id="cp-title"></h2><div class="grow"></div><button id="cp-edit">Edit this form's setup</button></div>
       <p class="muted" id="cp-summary"></p>
       <div class="sheet-preview"><canvas id="cp-canvas" class="form-canvas"></canvas></div>
     </div>
@@ -261,11 +261,11 @@ table.nover .vcol{display:none}
 
   <div id="editor" class="panel" hidden>
     <div class="row gap wrap">
-      <h2>Form setup</h2>
+      <h2>Set up an existing form (Scantron or other)</h2>
       <input id="ed-name" type="text" placeholder="Name this form, e.g. Scantron 882-E" style="min-width:260px">
       <div class="grow"></div>
       <button id="ed-cancel" class="ghost">Cancel</button>
-      <button id="ed-save" class="primary" disabled>Save form</button>
+      <button id="ed-save" class="primary" disabled>Save and grade with this form</button>
     </div>
     <div id="ed-step1">
       <p class="muted">Choose a scan of the form. A <b>blank</b> one is best; a filled-in one works too. Scan in <b>grayscale or colour</b> — many commercial forms print their bubbles in light "drop-out" ink that disappears in black-and-white scans.</p>
@@ -392,7 +392,7 @@ table.nover .vcol{display:none}
   <div class="panel prose">
     <h2>How it works</h2>
     <ol>
-      <li><b>Choose the sheet</b> in tab 1: print the built-in one, or set up any other bubble form once from a single scan.</li>
+      <li><b>Choose the sheet</b> in tab 1: print the built-in one, or add a Scantron or other bubble form you already use (set up once from a single scan). The app grades the sheet marked “Grading with this”.</li>
       <li><b>Set the key</b> in tab 2 — click it in, paste it, or bubble a key sheet with student number 0000000000.</li>
       <li><b>Scan</b> the completed stack on a copier into one PDF and drop it in tab 3. Two-sided sheets (more than 50 questions) must be scanned double-sided; each back page is joined to the front just before it, and blank backs are skipped.</li>
       <li><b>Review</b> the sheets flagged in tab 4: double marks, faint marks, possible erasures, unreadable student numbers. Click a row to see the sheet; click a bubble to correct it.</li>
@@ -1663,7 +1663,7 @@ function show(tab) {
   if (tab === 'items') renderItems();
   if (tab === 'key') renderKey();
   if (tab === 'sheet') renderForms();
-  if (tab === 'scan') $('#scan-form').innerHTML = `Reading with: <b>${esc(T().name)}</b> — ${esc(describe(T()))}. <a href="#" data-goto="sheet">Change</a>`;
+  if (tab === 'scan') $('#scan-form').innerHTML = `Grading with: <b>${esc(T().id === 'builtin' ? 'Built-in sheet (printed from this app)' : T().name)}</b>. Scan only sheets of this kind. <a href="#" data-goto="sheet">Grade a different sheet</a>`;
 }
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-tab]'); if (t) { show(t.dataset.tab); return; }
@@ -1733,20 +1733,20 @@ function renderForms() {
   const t = T();
   const cards = [BUILTIN, ...state.forms].map(f => `
     <div class="fcard ${f.id === state.formId ? 'on' : ''}" data-id="${f.id}">
-      <div class="t">${esc(f.name)}${f.id === state.formId ? '<span class="chk">✓ in use</span>' : ''}</div>
-      <div class="d">${f.id === 'builtin' ? `Printable sheet: name bubbles, student number, up to ${L2.maxQ} questions (two-sided past ${L2.front.count})` : esc(describe(f))}</div>
-      <div class="acts">${f.id === state.formId ? '' : '<button data-act="use">Use this</button>'}
+      <div class="t">${f.id === 'builtin' ? 'Built-in sheet (print from this app)' : esc(f.name)}${f.id === state.formId ? '<span class="chk">✓ Grading with this</span>' : ''}</div>
+      <div class="d">${f.id === 'builtin' ? `Print it from this page. Students bubble their name, student number and up to ${L2.maxQ} answers (two-sided past ${L2.front.count}).` : 'Your own form, set up from a scan: ' + esc(describe(f))}</div>
+      <div class="acts">${f.id === state.formId ? '' : `<button data-act="use">Grade with this ${f.id === 'builtin' ? 'sheet' : 'form'}</button>`}
         ${f.id === 'builtin' ? '' : '<button data-act="edit">Edit</button><button data-act="export">Export</button><button data-act="del" class="ghost">Delete</button>'}</div>
     </div>`).join('');
-  $('#form-list').innerHTML = cards + `<div class="fcard add" data-act="new"><b>＋ Set up another form</b><span class="d">Any bubble sheet, from one scan</span></div>
-    <label class="fcard add"><input type="file" id="import-form" accept=".json,application/json" hidden><b>⇪ Import a form file</b><span class="d">Shared by a colleague (.json)</span></label>`;
+  $('#form-list').innerHTML = cards + `<div class="fcard add" data-act="new"><b>＋ Add a Scantron or other existing form</b><span class="d">Already have printed bubble forms? Scan one (a blank is best). The app learns where its bubbles are, then grades that form instead of the built-in sheet.</span></div>
+    <label class="fcard add"><input type="file" id="import-form" accept=".json,application/json" hidden><b>⇪ Load a form a colleague set up</b><span class="d">A form file (.json) exported from this app, so you can grade the same form without setting it up again.</span></label>`;
   const editing = !$('#editor').hidden;
   $('#builtin-panel').hidden = editing || t.id !== 'builtin';
   $('#custom-panel').hidden = editing || t.id === 'builtin';
   if (t.id === 'builtin') renderPreview();
   else {
     $('#cp-title').textContent = t.name;
-    $('#cp-summary').textContent = describe(t) + '. Scan the completed forms into one PDF and go to “Read scans”.';
+    $('#cp-summary').textContent = `The app is grading this form: ${describe(t)}. Scan the completed forms into one PDF and go to “Read scans”.`;
     drawFormPreview($('#cp-canvas'), t);
   }
 }
@@ -1784,7 +1784,7 @@ $('#form-list').addEventListener('click', e => {
   const act = e.target.closest('[data-act]')?.dataset.act || card.dataset.act || 'use';
   const id = card.dataset.id, f = state.forms.find(x => x.id === id);
   if (act === 'new') { openEditor(null); return; }
-  if (act === 'use' && id) { state.formId = id; state.numQ = maxQ(T()) || state.numQ; save(); renderForms(); renderKey(); toast(`Now reading “${T().name}”`); return; }
+  if (act === 'use' && id) { state.formId = id; state.numQ = maxQ(T()) || state.numQ; save(); renderForms(); renderKey(); toast(`Now grading with “${T().id === 'builtin' ? 'Built-in sheet' : T().name}”`); return; }
   if (act === 'edit' && f) { openEditor(f); return; }
   if (act === 'export' && f) { download(`${f.name.replace(/[^\w\- ]+/g, '').trim() || 'form'}.bubbleform.json`, JSON.stringify({ ...f, _prep: undefined, fields: undefined, ref: { w: f.ref.w, h: f.ref.h, b64: f.ref.b64 } }), 'application/json'); return; }
   if (act === 'del' && f) {
@@ -1997,7 +1997,7 @@ $('#ed-save').addEventListener('click', () => {
   // sheets read with an older version of this form are re-mapped on the next read only
   saveForms(); save();
   closeEditor(); renderKey();
-  toast(`Saved “${name}” — it's now the form in use`);
+  toast(`Saved “${name}”. The app now grades this form.`);
 });
 
 // ======================================================= 2. ANSWER KEY
