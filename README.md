@@ -2,7 +2,7 @@
 
 A lightweight, privacy-first alternative to Scantron machines. Print the answer sheet, scan the completed stack into one PDF, drop it into the app, and get grades, flagged sheets to check, and per-question statistics.
 
-**Open it:** https://hackingthesyllabus.github.io/bubble-grader/
+**Open it:** https://hackingthesyllabus.ca/bubble-grader/
 
 > **Status:** proof of concept. Spot-check a few sheets against the paper before releasing grades.
 
