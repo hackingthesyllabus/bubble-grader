@@ -132,6 +132,26 @@ table.data tbody tr:hover{background:#f4f7fb}
 .lg.ok{border-color:var(--ok)} .lg.bad{border-color:var(--bad)} .lg.key{border-color:var(--key);border-style:dashed} .lg.warn{border:0;background:rgba(212,138,0,.35);border-radius:2px}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:8px;z-index:60;font-size:13.5px;box-shadow:0 4px 16px rgba(0,0,0,.2)}
 #print-area{display:none}
+.guide{max-width:860px}
+.guide .lead{font-size:15.5px;margin-top:6px}
+.guide h3{font-size:16px;margin:26px 0 10px}
+.ways{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.way{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fafbfd}
+.way .tag{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--accent-2);margin-bottom:2px}
+.way p{margin:6px 0 0;color:var(--muted)}
+.phase{font-size:12px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:var(--muted);margin:16px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.steps{list-style:none;padding:0;margin:0}
+.steps li{display:flex;gap:12px;margin:10px 0}
+.steps .n{flex:0 0 28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700}
+.steps p{margin:4px 0 0}
+.tablink{font-size:12px;margin-left:6px;padding:1px 8px;border-radius:99px;background:#eef2f8;text-decoration:none}
+.between{margin:4px 0 4px 40px;color:var(--ink)}
+.faq dt{font-weight:650;margin-top:12px}
+.faq dd{margin:3px 0 0;color:var(--ink)}
+.tech{margin-top:22px;border-top:1px solid var(--line);padding-top:12px}
+.tech summary{cursor:pointer;font-weight:600;color:var(--accent-2)}
+.tabs .guide-tab b{background:var(--gold);color:#3b2a00}
+@media (max-width:700px){.ways{grid-template-columns:1fr}}
 @media (max-width:760px){.modal-body{flex-direction:column}.rv-side{width:auto;border-left:0;border-top:1px solid var(--line)}.panel.narrow{flex:1 1 auto;max-width:none}}
 @media print{
   @page{size:letter;margin:0}
@@ -207,27 +227,27 @@ table.nover .vcol{display:none}
 </header>
 
 <nav class="tabs" role="tablist">
-  <button data-tab="sheet"><b>1</b> Answer sheet</button>
+  <button data-tab="guide" class="guide-tab"><b>?</b> How to use</button>
+  <button data-tab="sheet"><b>1</b> Choose answer sheet</button>
   <button data-tab="key"><b>2</b> Answer key</button>
-  <button data-tab="scan"><b>3</b> Read scans</button>
-  <button data-tab="results"><b>4</b> Results <span class="pill" id="badge-results" hidden></span></button>
+  <button data-tab="scan"><b>3</b> Upload scans</button>
+  <button data-tab="results"><b>4</b> Results &amp; grades <span class="pill" id="badge-results" hidden></span></button>
   <button data-tab="items"><b>5</b> Item analysis</button>
-  <button data-tab="help" class="right">How it works</button>
 </nav>
 
 <main>
 <!-- 1. FORM -->
 <section id="tab-sheet" class="tab">
   <div class="panel">
-    <div class="row wrap gap"><div><h2>Which answer sheet will your students fill in?</h2>
-      <p class="muted">The app grades the sheet marked <b>✓ Grading with this</b>. Print the built-in sheet from this page, or add a Scantron or other bubble form you already use. The app learns it from one scan and grades that form instead. You can switch at any time; scan only sheets of the kind you've chosen.</p></div></div>
+    <div class="row wrap gap"><div><h2>Step 1 · Choose the answer sheet your students will fill in</h2>
+      <p class="muted">Two options: <b>print this app's answer sheet</b>, or <b>use your own bubble form</b> (Scantron or any other) <b>as a template</b>. The app grades the one marked <b>✓ Grading with this</b>. Scan only completed sheets of that kind. <a href="#" data-goto="guide">How to use this page</a></p></div></div>
     <div class="form-cards" id="form-list"></div>
   </div>
 
   <div id="builtin-panel">
     <div class="split">
       <div class="panel narrow">
-        <h2>Print the built-in sheet</h2>
+        <h2>Print this app’s answer sheet</h2>
         <p class="muted">Students bubble their last name, first name and student number. Up to 50 questions fit on the front; longer tests continue on the back (up to 200).</p>
         <label class="field">Course <span class="muted">(printed large at the top)</span>
           <input id="sheet-course" type="text" placeholder="e.g. SOC222H5 — Quantitative Methods"></label>
@@ -253,7 +273,7 @@ table.nover .vcol{display:none}
 
   <div id="custom-panel" hidden>
     <div class="panel">
-      <div class="row gap wrap"><h2 id="cp-title"></h2><div class="grow"></div><button id="cp-edit">Edit this form's setup</button></div>
+      <div class="row gap wrap"><h2 id="cp-title"></h2><div class="grow"></div><button id="cp-edit">Edit this template</button></div>
       <p class="muted" id="cp-summary"></p>
       <div class="sheet-preview"><canvas id="cp-canvas" class="form-canvas"></canvas></div>
     </div>
@@ -261,14 +281,14 @@ table.nover .vcol{display:none}
 
   <div id="editor" class="panel" hidden>
     <div class="row gap wrap">
-      <h2>Set up an existing form (Scantron or other)</h2>
-      <input id="ed-name" type="text" placeholder="Name this form, e.g. Scantron 882-E" style="min-width:260px">
+      <h2>Use your own bubble form as a template</h2>
+      <input id="ed-name" type="text" placeholder="Name this template, e.g. Scantron 882-E" style="min-width:260px">
       <div class="grow"></div>
       <button id="ed-cancel" class="ghost">Cancel</button>
-      <button id="ed-save" class="primary" disabled>Save and grade with this form</button>
+      <button id="ed-save" class="primary" disabled>Save template and grade with it</button>
     </div>
     <div id="ed-step1">
-      <p class="muted">Choose a scan of the form. A <b>blank</b> one is best; a filled-in one works too. Scan in <b>grayscale or colour</b> — many commercial forms print their bubbles in light "drop-out" ink that disappears in black-and-white scans.</p>
+      <p class="muted">Scan <b>one blank copy</b> of the bubble form your students will fill in (a filled-in one works too). The app finds every bubble on it and uses it as the template for grading your students' completed copies. Scan in <b>grayscale or colour</b> — many commercial forms print their bubbles in light "drop-out" ink that disappears in black-and-white scans.</p>
       <label class="drop" id="ed-drop">
         <input type="file" id="ed-file" accept="application/pdf,image/*" hidden>
         <svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true"><path d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -387,35 +407,79 @@ table.nover .vcol{display:none}
   </div>
 </section>
 
-<!-- HELP -->
-<section id="tab-help" class="tab">
-  <div class="panel prose">
-    <h2>How it works</h2>
-    <ol>
-      <li><b>Choose the sheet</b> in tab 1: print the built-in one, or add a Scantron or other bubble form you already use (set up once from a single scan). The app grades the sheet marked “Grading with this”.</li>
-      <li><b>Set the key</b> in tab 2 — click it in, paste it, or bubble a key sheet with student number 0000000000.</li>
-      <li><b>Scan</b> the completed stack on a copier into one PDF and drop it in tab 3. Two-sided sheets (more than 50 questions) must be scanned double-sided; each back page is joined to the front just before it, and blank backs are skipped.</li>
-      <li><b>Review</b> the sheets flagged in tab 4: double marks, faint marks, possible erasures, unreadable student numbers. Click a row to see the sheet; click a bubble to correct it.</li>
-      <li><b>Export</b> grades (CSV opens in Excel or imports into Quercus/Canvas), a per-student breakdown of every answer, printable individual student reports, full responses, and item analysis.</li>
+<!-- GUIDE -->
+<section id="tab-guide" class="tab">
+  <div class="panel prose guide">
+    <h2>How to use Bubble Sheet Grader</h2>
+    <p class="lead">Grade multiple-choice tests and exams from a scanner, the way a Scantron machine does, on your own computer. Nothing you scan is uploaded.</p>
+
+    <h3>Two ways to use it</h3>
+    <div class="ways">
+      <div class="way"><div class="tag">Option A</div><b>Print this app's answer sheet</b>
+        <p>Print it on any printer. Students bubble their last name, first name, student number and up to 200 answers.</p></div>
+      <div class="way"><div class="tag">Option B</div><b>Use your own bubble form as a template</b>
+        <p>Already use Scantron or other printed bubble sheets? Scan one blank copy. The app learns where its bubbles are and grades your students' completed copies of that form.</p></div>
+    </div>
+
+    <h3>The steps, in order</h3>
+    <div class="phase">Before the test</div>
+    <ol class="steps">
+      <li><span class="n">1</span><div><b>Choose the answer sheet</b> <a href="#" data-goto="sheet" class="tablink">tab 1</a>
+        <p><i>Option A:</i> type your course name and the number of questions, then print one copy per student. Over 50 questions, print double-sided (flip on long edge).<br>
+        <i>Option B:</i> click <b>Use your own bubble form as a template</b>, drop in a scan of one blank copy, check the boxes the app draws, and click <b>Save template and grade with it</b>. You only do this once per form.</p></div></li>
+      <li><span class="n">2</span><div><b>Enter the answer key</b> <a href="#" data-goto="key" class="tablink">tab 2</a>
+        <p>Click the correct answer for each question, or paste them all at once (e.g. <code>BDACE ABDCE</code>). You can do this before or after the test. It only has to be done before you look at the results, and changing it later updates every score instantly.<br>
+        <i>Or bubble it:</i> fill in one answer sheet with the correct answers and <b>0 in every student-number column</b>, and scan it with the students' sheets in step 3.</p></div></li>
     </ol>
-    <h3>How each page is tied to a student</h3>
-    <p>Every page is read on its own: its student-number bubbles (and name bubbles, if the form has them) say whose sheet it is, so pages can be in any order. Load the class list (a CSV with student numbers and names) to check each one. When a bubbled number isn't on the list — a misbubbled or blank digit is the usual cause — the app finds the student it most likely belongs to (one digit off, confirmed by the bubbled name) and offers the correction; confident ones can be applied all at once. A valid number whose bubbled name belongs to someone else, two pages with the same number, and students on the list with no sheet are all flagged.</p>
-    <ol style="display:none">
+    <div class="phase">Give the test</div>
+    <p class="between">Hand out the answer sheets. Students fill in their name, student number and answers with an HB pencil or a ballpoint pen. Collect the sheets.</p>
+    <div class="phase">After the test</div>
+    <ol class="steps" start="3">
+      <li><span class="n">3</span><div><b>Scan the completed sheets and upload them</b> <a href="#" data-goto="scan" class="tablink">tab 3</a>
+        <p>On a copier or scanner, scan the whole stack into <b>one PDF</b>: grayscale, 200–300 dpi. Scan <b>double-sided</b> if the sheets are two-sided. Drop the PDF into tab 3. Pages can be in any order or upside down. Grading starts right away, about a second per page.<br>
+        <i>Optional:</i> add your class list (a CSV exported from Quercus or similar) to catch mis-bubbled student numbers.</p></div></li>
+      <li><span class="n">4</span><div><b>Check the results and export grades</b> <a href="#" data-goto="results" class="tablink">tab 4</a>
+        <p>Every sheet is scored. Look at the ones marked <b>Needs review</b> (double marks, faint marks, erasures, student numbers that don't match). Click a row to see the scan, click a bubble to fix it, then click <b>Mark reviewed</b>. When you're done, click <b>Grades CSV</b> (opens in Excel, imports into Quercus/Canvas). You can also print one-page reports for each student.</p></div></li>
+      <li><span class="n">5</span><div><b>Optional: check how each question performed</b> <a href="#" data-goto="items" class="tablink">tab 5</a>
+        <p>See which questions most students missed, or which didn't separate strong from weak students. It's worth a look before you release grades, in case a key entry is wrong.</p></div></li>
     </ol>
-    <h3>What the reader does</h3>
-    <p>Each page is rendered inside your browser. The built-in sheet is lined up using its four black corner squares. Any other form is lined up by matching the whole page against the scan you used in setup, so it needs no special marks and copes with tilted, shifted, slightly resized or upside-down pages. Each row or column of bubbles is then fine-tuned against its printed outlines and the darkness inside every bubble is measured.</p>
-    <h3>How any form is learned</h3>
-    <p>Setup finds every bubble outline on the page, groups them into regular grids, and works out what each grid is from its shape: 10 rows means digits (student number), 26 or 27 rows means letters (a name), short strips are version codes, and blocks 2–8 bubbles wide are questions. Bubbles are read by their position in the grid, not by reading the printed letters: if the second spot in a row is dark, that is the second choice, whether the form labels it B or 2. You confirm or adjust each grid once and save the form.</p>
+    <p><button class="primary" data-goto="sheet">Start with step 1 →</button></p>
+
+    <h3>Common questions</h3>
+    <dl class="faq">
+      <dt>Do I enter the answer key before or after the test?</dt>
+      <dd>Either. The key just has to be in place when you look at the results. If you upload the scans first, scores appear as soon as you enter the key.</dd>
+      <dt>Can I use the Scantron sheets we already have?</dt>
+      <dd>Yes, that's Option B. Set the form up once from a scan of a blank copy, then grade any number of tests on it. Scan these forms in grayscale or colour: their light pink or blue ink disappears in black-and-white.</dd>
+      <dt>Do the pages need to be in order?</dt>
+      <dd>No. Each sheet is matched to a student by the student number bubbled on it. The one rule for two-sided sheets is that each back page must come right after its front, which double-sided scanning does automatically.</dd>
+      <dt>What if a student bubbles their number wrong?</dt>
+      <dd>Upload your class list in step 3. The app spots numbers that aren't on the list and suggests the right student, using the bubbled name to confirm.</dd>
+      <dt>Can I stop and come back later?</dt>
+      <dd>Export your grades before closing the tab: results are not saved. Your answer key and form templates are remembered on this computer.</dd>
+      <dt>Where do the scans go?</dt>
+      <dd>Nowhere. They are read inside your browser and never leave your computer (see Privacy below).</dd>
+    </dl>
+
     <h3>Privacy</h3>
-    <p>No server is involved. The page does not send scans, answers or grades anywhere; you can disconnect from the internet and it keeps working. Even when opened from a website, the page carries a security rule that tells the browser to block it from contacting any server, so files you drop in stay on your computer. Closing the tab discards everything except the answer key, which is remembered on this computer for convenience (use “Clear” to remove it).</p>
-    <h3>Limits of this proof of concept</h3>
+    <p>No server is involved. The page does not send scans, answers or grades anywhere; you can disconnect from the internet and it keeps working. Even when opened from a website, the page carries a security rule that tells the browser to block it from contacting any server, so files you drop in stay on your computer. Closing the tab discards everything except your answer key and form templates, which are remembered in this browser on this computer for convenience.</p>
+    <h3>Limits</h3>
     <ul>
       <li>Forms printed in light drop-out ink must be scanned in grayscale or colour, not black-and-white.</li>
       <li>Reading the handwritten letters in the name boxes is not attempted — only the bubbles.</li>
-      <li>One point per question; up to 200 questions with five choices (50 on the front of the built-in sheet, 150 on the back); up to four versions.</li>
-      <li>Names on the built-in sheet: up to 22 letters for the last name and 18 for the first name, A–Z only (a skipped box reads as a space).</li>
+      <li>One point per question; up to 200 questions with five choices (on this app’s answer sheet: 50 on the front, 150 on the back); up to four versions.</li>
+      <li>Names on this app’s answer sheet: up to 22 letters for the last name and 18 for the first name, A–Z only (a skipped box reads as a space).</li>
       <li>Results live in this browser tab — export before closing.</li>
     </ul>
+  
+    <details class="tech"><summary>Technical details: how the reading works</summary>
+    <h3>How each page is tied to a student</h3>
+    <p>Every page is read on its own: its student-number bubbles (and name bubbles, if the form has them) say whose sheet it is, so pages can be in any order. Load the class list (a CSV with student numbers and names) to check each one. When a bubbled number isn't on the list — a misbubbled or blank digit is the usual cause — the app finds the student it most likely belongs to (one digit off, confirmed by the bubbled name) and offers the correction; confident ones can be applied all at once. A valid number whose bubbled name belongs to someone else, two pages with the same number, and students on the list with no sheet are all flagged.</p>
+    <h3>What the reader does</h3>
+    <p>Each page is rendered inside your browser. This app’s answer sheet is lined up using its four black corner squares. Any other form is lined up by matching the whole page against the scan you used in setup, so it needs no special marks and copes with tilted, shifted, slightly resized or upside-down pages. Each row or column of bubbles is then fine-tuned against its printed outlines and the darkness inside every bubble is measured.</p>
+    <h3>How any form is learned</h3>
+    <p>Setup finds every bubble outline on the page, groups them into regular grids, and works out what each grid is from its shape: 10 rows means digits (student number), 26 or 27 rows means letters (a name), short strips are version codes, and blocks 2–8 bubbles wide are questions. Bubbles are read by their position in the grid, not by reading the printed letters: if the second spot in a row is dark, that is the second choice, whether the form labels it B or 2. You confirm or adjust each grid once and save the form.</p>
+    </details>
   </div>
 </section>
 </main>
@@ -1335,7 +1399,7 @@ table.nover .vcol{display:none}
 
   function builtinTemplate(L) {
     const digits = '0123456789'.split('');
-    return { kind: 'builtin', name: 'Built-in answer sheet', W: L.W, H: L.H, layout: L,
+    return { kind: 'builtin', name: 'This app’s answer sheet', W: L.W, H: L.H, layout: L,
       fields: [
         { key: 'id', type: 'id', labels: digits, items: Array.from({ length: L.id.digits }, (_, c) => digits.map((_, d) => L.idBubble(c, d))), rx: L.R, ry: L.R, pitch: L.id.dy, refine: 3 },
         { key: 'ver', type: 'version', labels: L.ver.labels, items: [L.ver.labels.map((_, k) => L.verBubble(k))], rx: L.R, ry: L.R, pitch: L.ver.dy, refine: 3 },
@@ -1355,10 +1419,10 @@ table.nover .vcol{display:none}
     ];
     const backFields = [{ ...qField('back', 'q2'), page: 2 }];
     const base = { kind: 'builtin', W: L2.W, H: L2.H, layout: L2 };
-    const front = { ...base, id: 'builtin', side: 'front', name: 'Built-in answer sheet', fields: frontFields };
-    const back = { ...base, id: 'builtin', side: 'back', name: 'Built-in answer sheet (back)', fields: backFields.map(f => ({ ...f, page: undefined })) };
-    const duplex = { ...base, id: 'builtin', side: 'both', name: 'Built-in answer sheet', fields: [...frontFields, ...backFields], pages: 2 };
-    classic = { ...classic, id: 'builtin', side: 'classic', name: 'Built-in answer sheet (earlier one-page design)' };
+    const front = { ...base, id: 'builtin', side: 'front', name: 'This app’s answer sheet', fields: frontFields };
+    const back = { ...base, id: 'builtin', side: 'back', name: 'This app’s answer sheet (back)', fields: backFields.map(f => ({ ...f, page: undefined })) };
+    const duplex = { ...base, id: 'builtin', side: 'both', name: 'This app’s answer sheet', fields: [...frontFields, ...backFields], pages: 2 };
+    classic = { ...classic, id: 'builtin', side: 'classic', name: 'This app’s answer sheet (earlier one-page design)' };
     // what the app shows and reads with: reading picks the variant from the side bar on each page
     const sheet = { ...duplex, variants: { front, back, classic }, front, back, duplex, classic };
     return sheet;
@@ -1663,7 +1727,7 @@ function show(tab) {
   if (tab === 'items') renderItems();
   if (tab === 'key') renderKey();
   if (tab === 'sheet') renderForms();
-  if (tab === 'scan') $('#scan-form').innerHTML = `Grading with: <b>${esc(T().id === 'builtin' ? 'Built-in sheet (printed from this app)' : T().name)}</b>. Scan only sheets of this kind. <a href="#" data-goto="sheet">Grade a different sheet</a>`;
+  if (tab === 'scan') $('#scan-form').innerHTML = `Grading with: <b>${esc(T().id === 'builtin' ? 'this app’s answer sheet' : T().name + ' (your template)')}</b>. Upload only completed sheets of this kind. <a href="#" data-goto="sheet">Change in step 1</a>`;
 }
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-tab]'); if (t) { show(t.dataset.tab); return; }
@@ -1733,20 +1797,20 @@ function renderForms() {
   const t = T();
   const cards = [BUILTIN, ...state.forms].map(f => `
     <div class="fcard ${f.id === state.formId ? 'on' : ''}" data-id="${f.id}">
-      <div class="t">${f.id === 'builtin' ? 'Built-in sheet (print from this app)' : esc(f.name)}${f.id === state.formId ? '<span class="chk">✓ Grading with this</span>' : ''}</div>
-      <div class="d">${f.id === 'builtin' ? `Print it from this page. Students bubble their name, student number and up to ${L2.maxQ} answers (two-sided past ${L2.front.count}).` : 'Your own form, set up from a scan: ' + esc(describe(f))}</div>
-      <div class="acts">${f.id === state.formId ? '' : `<button data-act="use">Grade with this ${f.id === 'builtin' ? 'sheet' : 'form'}</button>`}
+      <div class="t">${f.id === 'builtin' ? 'This app’s answer sheet (print it)' : esc(f.name)}${f.id === state.formId ? '<span class="chk">✓ Grading with this</span>' : ''}</div>
+      <div class="d">${f.id === 'builtin' ? `Print it from this page. Students bubble their name, student number and up to ${L2.maxQ} answers (two-sided past ${L2.front.count}).` : 'Your bubble-form template: ' + esc(describe(f))}</div>
+      <div class="acts">${f.id === state.formId ? '' : `<button data-act="use">Grade with this ${f.id === 'builtin' ? 'sheet' : 'template'}</button>`}
         ${f.id === 'builtin' ? '' : '<button data-act="edit">Edit</button><button data-act="export">Export</button><button data-act="del" class="ghost">Delete</button>'}</div>
     </div>`).join('');
-  $('#form-list').innerHTML = cards + `<div class="fcard add" data-act="new"><b>＋ Add a Scantron or other existing form</b><span class="d">Already have printed bubble forms? Scan one (a blank is best). The app learns where its bubbles are, then grades that form instead of the built-in sheet.</span></div>
-    <label class="fcard add"><input type="file" id="import-form" accept=".json,application/json" hidden><b>⇪ Load a form a colleague set up</b><span class="d">A form file (.json) exported from this app, so you can grade the same form without setting it up again.</span></label>`;
+  $('#form-list').innerHTML = cards + `<div class="fcard add" data-act="new"><b>＋ Use your own bubble form as a template</b><span class="d">Scantron or any other printed bubble sheet. Scan one blank copy and the app learns where its bubbles are, then grades your students' completed copies of that form.</span></div>
+    <label class="fcard add"><input type="file" id="import-form" accept=".json,application/json" hidden><b>⇪ Load a template a colleague made</b><span class="d">A template file (.json) exported from this app, so you can grade the same bubble form without setting it up again.</span></label>`;
   const editing = !$('#editor').hidden;
   $('#builtin-panel').hidden = editing || t.id !== 'builtin';
   $('#custom-panel').hidden = editing || t.id === 'builtin';
   if (t.id === 'builtin') renderPreview();
   else {
     $('#cp-title').textContent = t.name;
-    $('#cp-summary').textContent = `The app is grading this form: ${describe(t)}. Scan the completed forms into one PDF and go to “Read scans”.`;
+    $('#cp-summary').textContent = `The app is grading with this template: ${describe(t)}. After the test, scan the completed forms into one PDF and upload them in step 3.`;
     drawFormPreview($('#cp-canvas'), t);
   }
 }
@@ -1784,7 +1848,7 @@ $('#form-list').addEventListener('click', e => {
   const act = e.target.closest('[data-act]')?.dataset.act || card.dataset.act || 'use';
   const id = card.dataset.id, f = state.forms.find(x => x.id === id);
   if (act === 'new') { openEditor(null); return; }
-  if (act === 'use' && id) { state.formId = id; state.numQ = maxQ(T()) || state.numQ; save(); renderForms(); renderKey(); toast(`Now grading with “${T().id === 'builtin' ? 'Built-in sheet' : T().name}”`); return; }
+  if (act === 'use' && id) { state.formId = id; state.numQ = maxQ(T()) || state.numQ; save(); renderForms(); renderKey(); toast(`Now grading with “${T().id === 'builtin' ? 'this app’s answer sheet' : T().name}”`); return; }
   if (act === 'edit' && f) { openEditor(f); return; }
   if (act === 'export' && f) { download(`${f.name.replace(/[^\w\- ]+/g, '').trim() || 'form'}.bubbleform.json`, JSON.stringify({ ...f, _prep: undefined, fields: undefined, ref: { w: f.ref.w, h: f.ref.h, b64: f.ref.b64 } }), 'application/json'); return; }
   if (act === 'del' && f) {
@@ -1997,7 +2061,7 @@ $('#ed-save').addEventListener('click', () => {
   // sheets read with an older version of this form are re-mapped on the next read only
   saveForms(); save();
   closeEditor(); renderKey();
-  toast(`Saved “${name}”. The app now grades this form.`);
+  toast(`Saved template “${name}”. The app now grades this form.`);
 });
 
 // ======================================================= 2. ANSWER KEY
@@ -2739,7 +2803,9 @@ document.addEventListener('keydown', e => {
 // ======================================================= init
 load();
 renderForms(); renderKey();
-show(state.keys[verList()[0]]?.some(k => k.acc.length || k.free) ? 'scan' : 'sheet');
+// first visit: open the How to use page; after that, pick up where the work stands
+let seenGuide = false; try { seenGuide = !!localStorage.getItem('bsg.seenGuide'); localStorage.setItem('bsg.seenGuide', '1'); } catch {}
+show(!seenGuide ? 'guide' : state.keys[verList()[0]]?.some(k => k.acc.length || k.free) ? 'scan' : 'sheet');
 window.__bsg = { state, grade, issues, processFiles, statusOf, context, analyse, idOf, nameOf, versionOf, answersOf, T, ED, edDetect, saveForms };
 })();
 </script>
